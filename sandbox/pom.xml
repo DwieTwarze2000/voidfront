@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>voidfront</groupId>
+        <artifactId>voidfront</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>sandbox</artifactId>
+    <name>Sandbox</name>
+
+    <properties>
+        <main.class>voidfront.sandbox.SandboxApp</main.class>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>voidfront</groupId>
+            <artifactId>engine</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Run in a separate JVM so the LWJGL JVM flags apply:
+                 .\mvnw.cmd -pl sandbox -am compile exec:exec -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <skip>false</skip>
+                    <commandlineArgs>${lwjgl.jvmArgs} -classpath %classpath ${main.class}</commandlineArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

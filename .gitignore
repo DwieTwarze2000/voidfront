@@ -1,0 +1,56 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.flattened-pom.xml
+.mvn/timing.properties
+# The wrapper is script-only and downloads Maven itself, so no jar is committed
+.mvn/wrapper/maven-wrapper.jar
+
+# Java
+*.class
+# JVM crash logs, heap dumps, Java Flight Recorder recordings (profiling)
+hs_err_pid*
+replay_pid*
+*.hprof
+*.jfr
+
+# IntelliJ IDEA (shared run configurations live in .run/ and are committed)
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Local history (IDE plugins)
+.history/
+
+# Other editors
+.vscode/
+.fleet/
+.classpath
+.project
+.settings/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Runtime output
+logs/
+*.log
+
+# Local settings / secrets
+.env
+.env.*
+.claude/settings.local.json
