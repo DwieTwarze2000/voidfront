@@ -1,6 +1,6 @@
 # VOIDFRONT – Game Engine
 
-**VOIDFRONT**: *One galaxy. Endless war.* A sci-fi RTS set in the future. Gameplay works like a classic Warcraft III-style RTS.
+**VOIDFRONT**: _One galaxy. Endless war._ A sci-fi RTS set in the future. Gameplay works like a classic Warcraft III-style RTS.
 
 This repo builds its own game engine in Java with LWJGL. The engine module is simply called `engine`.
 
@@ -9,21 +9,21 @@ Story, factions and unit visuals are out of scope. Use placeholder assets (primi
 
 ## Tech stack
 
-| Area | Choice |
-|---|---|
-| Language | **Java 27**: Eclipse Temurin JDK 27.0.1 (`C:\Program Files\Eclipse Adoptium\jdk-27.0.1.10004-hotspot`). Floating-point math is strict IEEE on modern Java, which helps determinism |
-| Build | **Maven 3.9.16** via the wrapper (`mvnw.cmd`), multi-module. Versions and plugin versions are pinned in the root `pom.xml` |
-| LWJGL | 3.4.3 (BOM). Modules in use are listed in `engine/pom.xml` |
-| Windowing / input | LWJGL 3 – GLFW |
-| Graphics | LWJGL 3 – OpenGL **4.1 core profile** baseline |
-| Math | JOML |
-| Images / fonts / OGG | LWJGL 3 – STB (stb_image, stb_truetype, stb_vorbis) |
-| Audio | LWJGL 3 – OpenAL |
-| Model import | LWJGL 3 – Assimp, **glTF 2.0** as the asset format |
-| Debug/tool UI | Dear ImGui via imgui-java (debug overlays now, World Editor later) |
-| Logging | SLF4J + Logback |
-| JSON | Jackson |
-| Tests | JUnit 6 (Jupiter API) |
+| Area                 | Choice                                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language             | **Java 27**: Eclipse Temurin JDK 27.0.1 (`C:\Program Files\Eclipse Adoptium\jdk-27.0.1.10004-hotspot`). Floating-point math is strict IEEE on modern Java, which helps determinism |
+| Build                | **Maven 3.9.16** via the wrapper (`mvnw.cmd`), multi-module. Versions and plugin versions are pinned in the root `pom.xml`                                                         |
+| LWJGL                | 3.4.3 (BOM). Modules in use are listed in `engine/pom.xml`                                                                                                                         |
+| Windowing / input    | LWJGL 3 – GLFW                                                                                                                                                                     |
+| Graphics             | LWJGL 3 – OpenGL **4.1 core profile** baseline                                                                                                                                     |
+| Math                 | JOML                                                                                                                                                                               |
+| Images / fonts / OGG | LWJGL 3 – STB (stb_image, stb_truetype, stb_vorbis)                                                                                                                                |
+| Audio                | LWJGL 3 – OpenAL                                                                                                                                                                   |
+| Model import         | LWJGL 3 – Assimp, **glTF 2.0** as the asset format                                                                                                                                 |
+| Debug/tool UI        | Dear ImGui via imgui-java (debug overlays now, World Editor later)                                                                                                                 |
+| Logging              | SLF4J + Logback                                                                                                                                                                    |
+| JSON                 | Jackson                                                                                                                                                                            |
+| Tests                | JUnit 6 (Jupiter API)                                                                                                                                                              |
 
 ## Module layout
 
@@ -51,7 +51,7 @@ Maven groupId is `voidfront`. The package root is `voidfront.*` (`voidfront.engi
    - Use `StrictMath` instead of `Math` for transcendental functions (sin, cos, atan2, pow...) in the sim.
    - Never iterate over a `HashMap`/`HashSet` whose order depends on identity hash codes. Use arrays, `LinkedHashMap`, or collections sorted by entity id.
    - The sim is single-threaded. Rendering, asset loading and audio may use other threads.
-3. **The main thread owns GLFW and the GL context.** All GLFW and OpenGL calls happen on the main thread.
+3. **The main thread owns GLFW and the GL context.** All GLFW and OpenGL calls happen on the main thread. `Window` owns the GLFW lifetime: it inits GLFW, terminates it on `close()`, and only one can exist. Render with the _framebuffer_ size (pixels), never the window size. Don't change window mode from inside a GLFW callback: set a flag and apply it after `pollEvents()`.
 4. **Explicit native/GPU resource lifetime.** Anything that owns GL objects or native memory implements `AutoCloseable` and is released through the resource manager. Use `MemoryStack` for short-lived buffers. Every `MemoryUtil` allocation needs a matching free.
 5. **Data-driven content.** Definitions such as doodads and unit types live in JSON, not in hardcoded classes.
 6. **No per-frame allocations in hot paths** (render loop, sim tick), to avoid GC stutter.
@@ -84,19 +84,34 @@ Maven groupId is `voidfront`. The package root is `voidfront.*` (`voidfront.engi
 
 ## Current status
 
-Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox logs the Java, LWJGL and GLFW versions. Next item: the GLFW window and OpenGL context.
+Stage 1 is in progress. Done so far: the Maven build, LWJGL natives, the window, the game loop and timing.
+
+- The sandbox opens a 1280x720 window with an OpenGL 4.1 core context and logs the GL version and GPU.
+- It runs `GameLoop` at 20 ticks/s. A box moves in `update()`, and `render(alpha)` interpolates its position.
+- The title shows FPS, average/max frame time and measured TPS.
+- Sandbox-only dev keys: F11 fullscreen, V vsync, I interpolation on/off, Esc quit. They use a temporary key callback in `SandboxApp` until the Input item, and are never game controls.
+
+GL error checking (debug) was postponed on purpose and will be done later. Next item: keyboard input.
+
+**Game loop contract** (`GameLoopHandler`):
+
+- Per frame: `frame(Time)` once, then `update(stepSeconds)` 0..n times, then `render(alpha)` once.
+- `update` gets a constant step and must never read real time.
+- Frames longer than 0.25 s are clamped, so the sim slows down instead of spiralling.
+- While minimized, updates continue but rendering stops and the loop sleeps until the next tick.
 
 ---
 
 ## Engine roadmap
 
 ### Stage 1 – Engine fundamentals
+
 - [x] Maven multi-module build with wrapper, Java 27
 - [x] LWJGL dependencies plus natives (Windows first, keep Linux/macOS classifiers possible)
-- [ ] GLFW window and OpenGL 4.1 core context: resize via framebuffer size, vsync toggle, windowed/fullscreen
+- [x] GLFW window and OpenGL 4.1 core context: resize via framebuffer size, vsync toggle, windowed/fullscreen (`voidfront.engine.platform.Window`)
 - [ ] GL error checking in debug builds (`KHR_debug` callback when available, otherwise a `glGetError` wrapper)
-- [ ] Game loop: fixed-timestep update (accumulator) plus variable-rate render with an interpolation alpha
-- [ ] Time: delta time, FPS and frame-time counter
+- [x] Game loop: fixed-timestep update (accumulator) plus variable-rate render with an interpolation alpha (`voidfront.engine.core.GameLoop`, `FixedTimestep`)
+- [x] Time: delta time, FPS and frame-time counter (`voidfront.engine.core.Time`)
 - [ ] Keyboard input: down / pressed-this-frame / released-this-frame, text input via char callback
 - [ ] Mouse input: position, delta, buttons, scroll, cursor modes
 - [ ] Logging (SLF4J + Logback), uncaught-exception handler, crash log file
@@ -104,6 +119,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Clean shutdown: free callbacks, destroy window, terminate GLFW, release all resources
 
 ### Stage 2 – Rendering core
+
 - [ ] Shader program abstraction: compile/link errors logged with the file name, uniform location cache
 - [ ] Mesh abstraction (VAO/VBO/EBO), render a 2D triangle
 - [ ] Model/view/projection transforms (JOML), rotating 3D cube with depth testing
@@ -123,6 +139,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Shader hot-reload (dev convenience)
 
 ### Stage 3 – Audio
+
 - [ ] OpenAL device/context init and cleanup
 - [ ] Load WAV and OGG (stb_vorbis)
 - [ ] 2D (UI) sounds and 3D positional sounds, with the listener following the camera
@@ -130,6 +147,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Volume channels (master / music / sfx), cap on simultaneous voices
 
 ### Stage 4 – RTS camera
+
 - [ ] WC3-style perspective camera: fixed yaw, about 56° downward pitch, about 70° FOV (tune by eye)
 - [ ] Keyboard (arrow key) scrolling, framerate-independent
 - [ ] Screen-edge scrolling (only while the window is focused)
@@ -140,6 +158,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Middle-mouse drag pan
 
 ### Stage 5 – Terrain
+
 - [ ] Map data model: W×H tiles with per-corner height, texture id, cliff level and flags (water, ramp)
 - [ ] Multiple map sizes (for example 32×32 up to 256×256 tiles)
 - [ ] Chunked terrain mesh (for example 16×16 tiles per chunk) for culling and partial rebuilds in the editor
@@ -152,6 +171,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Versioned map file format (binary terrain + JSON metadata), save/load, round-trip test
 
 ### Stage 6 – Entities and simulation core
+
 - [ ] Lightweight ECS: entity ids plus component stores (keep it simple)
 - [ ] Stable entity ids (int + generation, never reused within a game)
 - [ ] Components: transform (position, facing, scale), model reference, collision radius, owner (player id), definition reference
@@ -165,6 +185,7 @@ Stage 1 is in progress. The Maven build and LWJGL natives are done: the sandbox 
 - [ ] Headless determinism test: run the same command stream twice and get the same checksum
 
 ### Stage 7 – Engine performance baseline
+
 - [ ] In-engine profiler: CPU timings per frame section, GPU timer queries, draw-call counter
 - [ ] Frustum culling (objects and terrain chunks)
 - [ ] Instanced rendering for repeated models (trees, units)
